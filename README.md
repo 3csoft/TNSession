@@ -7,47 +7,63 @@ The indicator appears in Quantower under the name **Session Indicator - Fixed Ex
 ## Requirements
 
 - **Quantower** with scripting support (indicator host).
-- **.NET 8 SDK** (project targets `net8.0`).
-- **`TradingPlatform.BusinessLayer.dll`** from your Quantower installation (used at compile time only; see [Installation](#installation)).
+- **.NET 8 SDK** — only if you build from source (project targets `net8.0`).
 
-## Installation
+## Install
 
-### 1. Clone the repository
+Quantower loads custom indicators from the user **settings** tree (not from `Program Files`). The usual folder on Windows is:
 
-```bash
-git clone https://github.com/3csoft/TNSession.git
-cd TNSession
+`C:\Quantower\Settings\Scripts\Indicators\TNSession\`
+
+Create the `TNSession` subfolder if it does not exist. After copying, restart Quantower (or reload scripts if your build supports it), then add the indicator from the chart: **Indicators → Custom → Session Indicator - Fixed Extension**.
+
+If your Quantower profile lives elsewhere (for example `C:\AMP Quantower\...`), use your actual `...\Settings\Scripts\Indicators\TNSession\` path below.
+
+### Option A: pre-built files from `dist/` (no compilation)
+
+This repository ships a **Release** build under [`dist/`](dist/). It contains `TNSession.dll` plus companion files the compiler emits (for example `TNSession.deps.json`). Copy **everything** from `dist/` **except** `README.txt` into the Quantower indicators folder above.
+
+PowerShell (from your cloned repo root):
+
+```powershell
+$dest = "C:\Quantower\Settings\Scripts\Indicators\TNSession"
+New-Item -ItemType Directory -Force -Path $dest | Out-Null
+Copy-Item -Path ".\dist\*.dll",".\dist\*.deps.json" -Destination $dest -Force -ErrorAction SilentlyContinue
 ```
 
-### 2. Point the project at your Quantower installation
+### Option B: build from source
 
-Edit `TNSession/TNSession.csproj` and update paths to match **your** Quantower version and folder:
+Requires `TradingPlatform.BusinessLayer.dll` from your Quantower install (compile-time reference only).
 
-1. **`TradingPlatform.BusinessLayer` reference** — set `HintPath` to the `TradingPlatform.BusinessLayer.dll` file under your platform’s `bin` folder, for example:
-
-   `...\TradingPlatform\v1.x.x\bin\TradingPlatform.BusinessLayer.dll`
-
-2. **`OutputPath` (Debug and Release)** — set both to your user **Indicators** script folder for this indicator, for example:
-
-   `...\Settings\Scripts\Indicators\TNSession`
-
-   Quantower loads indicators from under `Settings\Scripts\Indicators\`. Using a subfolder named `TNSession` keeps outputs isolated.
-
-The repository ships with example paths (`C:\AMP Quantower\TradingPlatform\v1.144.4\...`). Replace them entirely if your install differs.
-
-### 3. Build
-
-Open `TNSession.slnx` in Visual Studio or build from the CLI:
-
-```bash
+```powershell
+git clone https://github.com/3csoft/TNSession.git
+cd TNSession
 dotnet build TNSession/TNSession.csproj -c Release
 ```
 
-Ensure the build output lands in the `OutputPath` you configured (or copy `TNSession.dll` and any required files manually into `Settings\Scripts\Indicators\TNSession`).
+The build writes the indicator into your Quantower indicators folder **and** refreshes the repo-root `dist/` folder on **Release** builds so maintainers can commit updated binaries.
 
-### 4. Reload in Quantower
+Optional environment variables (if unset, the `.csproj` defaults apply):
 
-Restart Quantower or refresh scripts (per your version’s workflow), then add the indicator from the indicators list.
+| Variable | Default (example) | Purpose |
+| --- | --- | --- |
+| `QuantowerBin` | `C:\AMP Quantower\TradingPlatform\v1.144.4\bin` | Folder with `TradingPlatform.BusinessLayer.dll` |
+| `QuantowerIndicators` | `C:\AMP Quantower\Settings\Scripts\Indicators\TNSession` | Where the built `.dll` is copied |
+
+```powershell
+setx QuantowerBin "C:\Quantower\TradingPlatform\v1.146.0\bin"
+setx QuantowerIndicators "C:\Quantower\Settings\Scripts\Indicators\TNSession"
+```
+
+Open a fresh shell after `setx` for the values to be visible.
+
+#### Maintainer: refresh `dist/` before pushing
+
+```powershell
+dotnet build TNSession/TNSession.csproj -c Release
+git add dist/
+git status
+```
 
 ## Usage
 
@@ -91,8 +107,11 @@ Default windows (illustrative; change to match your market and timezone):
 ```
 TNSession.slnx          # Solution entry
 TNSession/
-  TNSession.csproj      # SDK-style project (indicator)
-  TNSession.cs          # Indicator implementation
+  TNSession.csproj      # Indicator project
+  TNSession.cs
+dist/                   # Pre-built Release binaries for Git
+  TNSession.dll
+  TNSession.deps.json
 ```
 
 ## License / attribution

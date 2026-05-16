@@ -2,10 +2,13 @@
 [Bb]in/
 [Oo]bj/
 [Oo]ut/
-*.dll
 *.exe
 *.pdb
 *.cache
+# Ignore stray DLLs from build output, but keep ship-ready dist/ binaries.
+[Bb]in/**/*.dll
+[Oo]bj/**/*.dll
+[Oo]ut/**/*.dll
 
 # Visual Studio / VS Code
 .vs/
